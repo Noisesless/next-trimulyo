@@ -391,7 +391,7 @@ export default function InformasiPublikPage() {
                             const description = attrs.keterangan || "Tidak ada deskripsi";
                             const category = attrs.kategori || "Lainnya";
                             const date = attrs.tgl_upload;
-                            const image = attrs.gambar;
+                            const image = attrs.gambar || "/images/pdf-cover.png";
 
                             return (
                                 <Card
