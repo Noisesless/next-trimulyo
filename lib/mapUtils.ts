@@ -114,10 +114,10 @@ export interface MapViewport {
     bounds?: MapBounds;
 }
 
-// Default center coordinates for Pondokrejo Village (Sleman, DIY)
+// Default center coordinates for Kalurahan Trimulyo (Sleman, DIY)
 export const PONDOKREJO_CENTER = {
-    lat: -7.7828,
-    lng: 110.3649,
+    lat: -7.6820418,
+    lng: 110.3574718,
 };
 
 // Default map configuration

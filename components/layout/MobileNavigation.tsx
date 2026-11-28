@@ -20,7 +20,6 @@ import {
     MessageCircle,
     BarChart3,
     Heart,
-    Monitor,
     Church,
     Briefcase,
     FileCheck,
@@ -65,7 +64,7 @@ export function MobileNavigation() {
     const mainNavItems = [
         { href: "/", label: translations.navigation.beranda, icon: Home },
         { href: "/berita", label: translations.navigation.berita, icon: Newspaper },
-        { href: "/lapak", label: "Padi", icon: Store },
+        { href: "https://paditrimulyo.com/", label: "Padi", icon: Store, external: true },
         {
             href: "https://trimulyo.sleman-desa.id/layanan-mandiri",
             label: translations.navigation.layanan,
@@ -84,7 +83,7 @@ export function MobileNavigation() {
         { href: "/sdgs", label: "SDGs", icon: Globe },
         // { href: "/iot", label: "IoT", icon: Monitor },
         { href: "/komunitas", label: "Komunitas", icon: Users },
-        { href: "/lapak", label: "Padi Trimulyo", icon: Store },
+        { href: "https://paditrimulyo.com/", label: "Padi Trimulyo", icon: Store },
         { href: "/pengaduan", label: translations.navigation.pengaduan, icon: MessageSquare },
     ];
 

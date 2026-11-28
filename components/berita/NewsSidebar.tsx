@@ -22,7 +22,6 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
     const [archives, setArchives] = useState<ArchiveDate[]>([]);
     const [loading, setLoading] = useState(true);
 
-    // Collapsible sections for mobile
     const [expandedSections, setExpandedSections] = useState({
         popular: true,
         categories: true,
@@ -41,22 +40,55 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
         async function loadSidebarData() {
             try {
                 setLoading(true);
-
-                // Import OpenSID library
-                const opensid = await import("@/lib/opensid");
-                const [popularData, categoriesData, tagsData, archivesData] = await Promise.all([
-                    opensid.getPopularPosts(10),
-                    opensid.getCategories(),
-                    opensid.getTags(),
-                    opensid.getArchiveDates(),
+                const [postsRes, catsRes, tagsRes, archivesRes] = await Promise.all([
+                    fetch("/api/wp-posts?category=berita&per_page=8", { cache: "no-store" }),
+                    fetch("/api/wp-posts?action=categories", { cache: "no-store" }),
+                    fetch("/api/wp-posts?action=tags", { cache: "no-store" }),
+                    fetch("/api/wp-posts?action=archives", { cache: "no-store" }),
                 ]);
 
-                setPopularPosts((popularData as Post[]) ?? []);
-                setCategories((categoriesData as Category[]) ?? []);
-                setTags((tagsData as TagType[])?.slice(0, 10) ?? []); // Hanya 10 tags pertama
-                setArchives((archivesData as Array<ArchiveDate>)?.slice(0, 12) ?? []); // Hanya 12 bulan terakhir
+                if (postsRes.ok) {
+                    const postsJson = await postsRes.json();
+                    const rawPosts = Array.isArray(postsJson?.data) ? postsJson.data : [];
+                    setPopularPosts(
+                        rawPosts.map((p: Record<string, unknown>) => ({
+                            id: Number(p.id) || 0,
+                            title: String(p.title || ""),
+                            slug: String(p.slug || ""),
+                            date: String(p.date || new Date().toISOString()),
+                            modified: String(p.modified || p.date || new Date().toISOString()),
+                            excerpt: String(p.excerpt || ""),
+                            content: String(p.content || ""),
+                            link: `/berita/${p.slug}`,
+                            status: "publish",
+                            featuredImage: String(p.featuredImage || "/images/hero.webp"),
+                            featuredImageAlt: String(p.title || ""),
+                            categories: [],
+                            tags: [],
+                            author: { id: 1, name: "Admin Kalurahan", avatar: "" },
+                            viewCount: Number(p.viewCount) || 0,
+                            readingTime: Number(p.readingTime) || 2,
+                        }))
+                    );
+                }
+
+                if (catsRes.ok) {
+                    const catsJson = await catsRes.json();
+                    setCategories(Array.isArray(catsJson?.data) ? catsJson.data : []);
+                }
+
+                if (tagsRes.ok) {
+                    const tagsJson = await tagsRes.json();
+                    const rawTags = Array.isArray(tagsJson?.data) ? tagsJson.data : [];
+                    setTags(rawTags.slice(0, 12));
+                }
+
+                if (archivesRes.ok) {
+                    const archivesJson = await archivesRes.json();
+                    const rawArchives = Array.isArray(archivesJson?.data) ? archivesJson.data : [];
+                    setArchives(rawArchives.slice(0, 12));
+                }
             } catch {
-                // Set empty arrays when API is not available
                 setPopularPosts([]);
                 setCategories([]);
                 setTags([]);
@@ -69,7 +101,6 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
         loadSidebarData();
     }, []);
 
-    // Format date untuk popular posts
     function formatDate(dateString: string) {
         const date = new Date(dateString);
         const day = date.getDate();
@@ -80,13 +111,13 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
 
     return (
         <div className={`space-y-4 ${className}`}>
-            {/* Popular News */}
+            {/* Latest / Popular News */}
             <Card>
                 <CardHeader className="cursor-pointer sm:cursor-default" onClick={() => toggleSection("popular")}>
                     <CardTitle className="flex items-center justify-between text-lg">
                         <div className="flex items-center gap-2">
                             <TrendingUp className="h-5 w-5 text-primary" />
-                            Berita Populer
+                            Berita Terbaru
                         </div>
                         <div className="sm:hidden">
                             {expandedSections.popular ? (
@@ -110,7 +141,7 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
                     ) : popularPosts.length > 0 ? (
                         <div className="space-y-4">
                             {popularPosts.map((post, index) => (
-                                <div key={post.id} className="group">
+                                <div key={`${post.id}-${post.slug}`} className="group">
                                     <div className="flex items-start gap-3">
                                         <div className="flex-shrink-0 w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center text-primary font-semibold text-sm">
                                             {index + 1}
@@ -127,8 +158,6 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
                                             <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                                                 <Calendar className="h-3 w-3" />
                                                 <span>{formatDate(post.date)}</span>
-                                                <span>•</span>
-                                                <span>{post.viewCount} views</span>
                                             </div>
                                         </div>
                                     </div>
@@ -137,7 +166,7 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
                             ))}
                         </div>
                     ) : (
-                        <p className="text-sm text-muted-foreground">Belum ada berita populer</p>
+                        <p className="text-sm text-muted-foreground">Belum ada berita</p>
                     )}
                 </CardContent>
             </Card>
@@ -170,7 +199,7 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
                         <div className="flex flex-wrap gap-2">
                             {categories.map((category) => (
                                 <Link
-                                    key={category.id}
+                                    key={category.slug}
                                     href={`/berita?category=${category.slug}`}
                                     className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm transition-colors ${
                                         currentCategory === category.id
@@ -192,13 +221,13 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
             </Card>
 
             {/* Tags */}
-            {loading ? (
+            {tags.length > 0 && (
                 <Card>
                     <CardHeader className="cursor-pointer sm:cursor-default" onClick={() => toggleSection("tags")}>
                         <CardTitle className="flex items-center justify-between text-lg">
                             <div className="flex items-center gap-2">
                                 <Tag className="h-5 w-5 text-primary" />
-                                Tags
+                                Tag Populer
                             </div>
                             <div className="sm:hidden">
                                 {expandedSections.tags ? (
@@ -210,78 +239,21 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
                         </CardTitle>
                     </CardHeader>
                     <CardContent className={expandedSections.tags ? "block" : "hidden sm:block"}>
-                        <div className="space-y-2">
-                            {[1, 2, 3, 4, 5, 6].map((i) => (
-                                <Skeleton key={i} className="h-6 w-16" />
+                        <div className="flex flex-wrap gap-1.5">
+                            {tags.map((tag) => (
+                                <Link
+                                    key={tag.slug}
+                                    href={`/berita?tag=${tag.slug}`}
+                                    className={`inline-block px-2.5 py-1 text-xs rounded-md transition-colors ${
+                                        currentTag === tag.id
+                                            ? "bg-primary text-primary-foreground"
+                                            : "bg-muted text-muted-foreground hover:bg-primary hover:text-primary-foreground"
+                                    }`}
+                                >
+                                    #{tag.name} ({tag.count})
+                                </Link>
                             ))}
                         </div>
-                    </CardContent>
-                </Card>
-            ) : tags.length > 0 ? (
-                <Card>
-                    <CardHeader className="cursor-pointer sm:cursor-default" onClick={() => toggleSection("tags")}>
-                        <CardTitle className="flex items-center justify-between text-lg">
-                            <div className="flex items-center gap-2">
-                                <Tag className="h-5 w-5 text-primary" />
-                                Tags
-                            </div>
-                            <div className="sm:hidden">
-                                {expandedSections.tags ? (
-                                    <ChevronUp className="h-4 w-4" />
-                                ) : (
-                                    <ChevronDown className="h-4 w-4" />
-                                )}
-                            </div>
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className={expandedSections.tags ? "block" : "hidden sm:block"}>
-                        {loading ? (
-                            <div className="space-y-2">
-                                {[1, 2, 3, 4, 5, 6].map((i) => (
-                                    <Skeleton key={i} className="h-6 w-16" />
-                                ))}
-                            </div>
-                        ) : tags.length > 0 ? (
-                            <div className="flex flex-wrap gap-2">
-                                {tags.map((tag) => (
-                                    <Link
-                                        key={tag.id}
-                                        href={`/berita?tag=${tag.slug}`}
-                                        className={`inline-flex items-center px-2 py-1 rounded-md text-xs border transition-colors ${
-                                            currentTag === tag.id
-                                                ? "border-primary bg-primary/10 text-primary"
-                                                : "border-border hover:border-primary hover:bg-primary/5"
-                                        }`}
-                                    >
-                                        #{tag.name}
-                                        <span className="ml-1 text-muted-foreground">({tag.count})</span>
-                                    </Link>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">Belum ada tag</p>
-                        )}
-                    </CardContent>
-                </Card>
-            ) : (
-                <Card>
-                    <CardHeader className="cursor-pointer sm:cursor-default" onClick={() => toggleSection("tags")}>
-                        <CardTitle className="flex items-center justify-between text-lg">
-                            <div className="flex items-center gap-2">
-                                <Tag className="h-5 w-5 text-primary" />
-                                Tags
-                            </div>
-                            <div className="sm:hidden">
-                                {expandedSections.tags ? (
-                                    <ChevronUp className="h-4 w-4" />
-                                ) : (
-                                    <ChevronDown className="h-4 w-4" />
-                                )}
-                            </div>
-                        </CardTitle>
-                    </CardHeader>
-                    <CardContent className={expandedSections.tags ? "block" : "hidden sm:block"}>
-                        <p className="text-sm text-muted-foreground">Belum ada tag</p>
                     </CardContent>
                 </Card>
             )}
@@ -292,7 +264,7 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
                     <CardTitle className="flex items-center justify-between text-lg">
                         <div className="flex items-center gap-2">
                             <Archive className="h-5 w-5 text-primary" />
-                            Arsip
+                            Arsip Bulanan
                         </div>
                         <div className="sm:hidden">
                             {expandedSections.archives ? (
@@ -306,20 +278,20 @@ export default function NewsSidebar({ currentCategory, currentTag, className = "
                 <CardContent className={expandedSections.archives ? "block" : "hidden sm:block"}>
                     {loading ? (
                         <div className="space-y-2">
-                            {[1, 2, 3, 4, 5, 6].map((i) => (
+                            {[1, 2, 3, 4, 5].map((i) => (
                                 <Skeleton key={i} className="h-6 w-full" />
                             ))}
                         </div>
                     ) : archives.length > 0 ? (
-                        <div className="space-y-1">
+                        <div className="space-y-2">
                             {archives.map((archive) => (
                                 <Link
                                     key={archive.key}
                                     href={`/berita?archive=${archive.key}`}
-                                    className="flex items-center justify-between py-2 px-2 rounded-md text-sm hover:bg-accent transition-colors"
+                                    className="flex items-center justify-between py-1 px-2 rounded hover:bg-muted transition-colors text-sm"
                                 >
                                     <span>{archive.displayText}</span>
-                                    <Badge variant="secondary" className="text-xs">
+                                    <Badge variant="outline" className="text-xs">
                                         {archive.count}
                                     </Badge>
                                 </Link>

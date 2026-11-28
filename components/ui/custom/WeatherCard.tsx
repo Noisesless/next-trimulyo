@@ -7,9 +7,9 @@ import { fetchWeatherApi } from "openmeteo";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
-// Pondokrejo coordinates
-const LATITUDE = -7.6654545;
-const LONGITUDE = 110.3073412;
+// Kalurahan Trimulyo coordinates (Jl. Salak Km. 3, Trimulyo, Sleman)
+const LATITUDE = -7.6820418;
+const LONGITUDE = 110.3574718;
 
 interface WeatherData {
     current: {

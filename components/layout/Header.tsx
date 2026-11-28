@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
     Search,
     Bell,
     ChevronDown,
     Home,
-    Cpu,
     Building2,
     BarChart3,
     FileText,
@@ -45,11 +44,11 @@ export function Header() {
     const [searchQuery, setSearchQuery] = useState("");
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isScrolled, setIsScrolled] = useState(false);
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+    const mounted = useSyncExternalStore(
+        () => () => {},
+        () => true,
+        () => false
+    );
 
     const mainNavItems = React.useMemo(() => [
         { href: "/", label: t("navigation.beranda"), icon: Home },
@@ -62,7 +61,7 @@ export function Header() {
         // { href: "/iot", label: "IoT", icon: Cpu },
         { href: "/komunitas", label: "Komunitas", icon: Users },
         { href: "/layanan-mandiri", label: "Layanan Mandiri", icon: UserCheck },
-        { href: "/lapak", label: "Padi Trimulyo", icon: ShoppingBag },
+        { href: "https://paditrimulyo.com/", label: "Padi Trimulyo", icon: ShoppingBag },
         { href: "/pengaduan", label: t("navigation.pengaduan"), icon: MessageSquare },
     ], [t]);
 

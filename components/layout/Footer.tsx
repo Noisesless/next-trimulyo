@@ -13,7 +13,7 @@ export function Footer() {
     const quickLinks = [
         { href: "/berita", label: t("navigation.berita") },
         { href: "https://trimulyo.sleman-desa.id/layanan-mandiri", label: t("navigation.layanan"), external: true },
-        { href: "/lapak", label: "Padi Trimulyo" },
+        { href: "https://paditrimulyo.com/", label: "Padi Trimulyo", external: true },
         { href: "/profil/sejarah", label: "Sejarah Kalurahan" },
         { href: "/pemerintahan", label: t("navigation.pemerintahan") },
         { href: "/keuangan", label: t("navigation.keuangan") },
@@ -22,7 +22,7 @@ export function Footer() {
 
     const layananLinks = [
         { href: "https://trimulyo.sleman-desa.id/layanan-mandiri", label: "Layanan Mandiri", external: true },
-        { href: "/lapak", label: "Padi Trimulyo" },
+        { href: "https://paditrimulyo.com/", label: "Padi Trimulyo", external: true },
         { href: "/pengaduan", label: "Pengaduan Masyarakat" },
         { href: "/iot", label: "IoT Monitoring" },
         { href: "/statistik/penduduk", label: "Data Statistik" },
@@ -41,7 +41,7 @@ export function Footer() {
 
     const socialLinks = [
         {
-            href: "#",
+            href: "https://www.facebook.com/kalurahan.trimulyo.sleman/",
             icon: siFacebook,
             label: "Facebook",
             color: "#0866FF",
@@ -53,12 +53,17 @@ export function Footer() {
             color: "#2bb517",
         },
         {
-            href: "https://www.instagram.com/kalurahantrimulyo/",
+            href: "https://www.instagram.com/kalurahantrimulyo",
             icon: siInstagram,
             label: "Instagram",
             color: "#FF0069",
         },
-        { href: "#", icon: siYoutube, label: "YouTube", color: "#FF0000" },
+        {
+            href: "https://www.youtube.com/@kalurahantrimulyosleman2242",
+            icon: siYoutube,
+            label: "YouTube",
+            color: "#FF0000",
+        },
     ];
 
     return (
@@ -84,6 +89,8 @@ export function Footer() {
                                 <Link
                                     key={social.label}
                                     href={social.href}
+                                    target={social.href.startsWith("http") ? "_blank" : undefined}
+                                    rel={social.href.startsWith("http") ? "noopener noreferrer" : undefined}
                                     className="w-10 h-10 bg-white rounded-lg flex items-center justify-center text-white hover:bg-blue-100 transition-colors"
                                     aria-label={social.label}
                                 >

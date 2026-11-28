@@ -3,9 +3,9 @@
 import { useState, useEffect } from "react";
 import { fetchWeatherApi } from "openmeteo";
 
-// Pondokrejo coordinates
-const LATITUDE = -7.6654545;
-const LONGITUDE = 110.3073412;
+// Kalurahan Trimulyo coordinates (Jl. Salak Km. 3, Trimulyo, Sleman)
+const LATITUDE = -7.6820418;
+const LONGITUDE = 110.3574718;
 
 export interface WeatherAnimationData {
     weatherCode: number;

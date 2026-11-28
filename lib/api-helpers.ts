@@ -67,12 +67,10 @@ export async function fetchOpenSIDStatistikById(
 /**
  * OpenSID arsip/berita API helper
  */
-export async function fetchOpenSIDArsip() {
-    return opensidApi.get("/internal_api/arsip", {
-        cache: {
-            revalidate: 60 * 60, // 1 hour
-            tags: ["opensid-data-proxy"],
-        },
+export async function fetchOpenSIDArsip(page?: number) {
+    const endpoint = page ? `/internal_api/arsip?page[number]=${page}` : "/internal_api/arsip";
+    return opensidApi.get(endpoint, {
+        cache: undefined,
     });
 }
 

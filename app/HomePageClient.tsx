@@ -91,12 +91,14 @@ interface ServerData {
     }>;
     pengumuman: Array<{
         id: number;
+        slug?: string;
         judul: string;
         prioritas: string;
         konten: string;
     }>;
     events: Array<{
         id: number;
+        slug?: string;
         nama: string;
         tanggal: string;
         waktu: string;
@@ -120,10 +122,108 @@ const iconMap: { [key: string]: React.ComponentType<{ className?: string; size?:
 
 export function HomePageClient({ serverData }: { serverData: ServerData }) {
     const { t } = useTranslation();
-    const { news: externalNews, error: newsError } = useExternalNews(20);
+    const { news: externalNews } = useExternalNews(20);
     const { weatherData } = useWeatherAnimation();
     const { holidays, loading: holidaysLoading, error: holidaysError } = useHolidays(10);
     const [selectedYear, setSelectedYear] = React.useState<number>(2024);
+    const [livePengumuman, setLivePengumuman] = React.useState<ServerData["pengumuman"]>([]);
+    const [liveEvents, setLiveEvents] = React.useState<ServerData["events"]>([]);
+
+    React.useEffect(() => {
+        let mounted = true;
+        async function fetchDynamicWidgets() {
+            try {
+                const [pengRes, wpRes] = await Promise.all([
+                    fetch(`/api/pengumuman?limit=6&_t=${Date.now()}`, { cache: "no-store" }),
+                    fetch(`/api/wp-posts?per_page=16&category=all&_t=${Date.now()}`, { cache: "no-store" }),
+                ]);
+
+                if (mounted && pengRes.ok) {
+                    const pengJson = await pengRes.json();
+                    if (Array.isArray(pengJson?.data) && pengJson.data.length > 0) {
+                        setLivePengumuman(
+                            pengJson.data.slice(0, 5).map(
+                                (
+                                    item: {
+                                        id?: number;
+                                        slug?: string;
+                                        judul?: string;
+                                        prioritas?: string;
+                                        konten?: string;
+                                    },
+                                    idx: number
+                                ) => ({
+                                    id: Number(item.id) || idx + 1,
+                                    slug: item.slug,
+                                    judul: item.judul || "Pengumuman Kalurahan",
+                                    prioritas: (item.prioritas || "normal").toLowerCase(),
+                                    konten: item.konten || "",
+                                })
+                            )
+                        );
+                    }
+                }
+
+                if (mounted && wpRes.ok) {
+                    const wpJson = await wpRes.json();
+                    const posts = Array.isArray(wpJson?.posts) ? wpJson.posts : [];
+                    const agendaPosts = posts.filter(
+                        (p: { categories?: Array<{ slug?: string; name?: string }>; title?: string }) =>
+                            p.categories?.some(
+                                (c) =>
+                                    c.slug?.toLowerCase().includes("agenda") ||
+                                    c.name?.toLowerCase().includes("agenda")
+                            ) ||
+                            p.title?.toLowerCase().includes("gelar") ||
+                            p.title?.toLowerCase().includes("edukasi") ||
+                            p.title?.toLowerCase().includes("sidang") ||
+                            p.title?.toLowerCase().includes("salurkan")
+                    );
+                    const sourceEvents = agendaPosts.length >= 4 ? agendaPosts.slice(0, 4) : posts.slice(0, 4);
+                    if (sourceEvents.length > 0) {
+                        setLiveEvents(
+                            sourceEvents.map(
+                                (
+                                    p: {
+                                        id?: number;
+                                        slug?: string;
+                                        title?: string;
+                                        date?: string;
+                                        categories?: Array<{ name?: string }>;
+                                    },
+                                    idx: number
+                                ) => {
+                                    const d = new Date(p.date || Date.now());
+                                    const hh = String(d.getHours() || 8).padStart(2, "0");
+                                    const mm = String(d.getMinutes() || 0).padStart(2, "0");
+                                    return {
+                                        id: Number(p.id) || idx + 1,
+                                        slug: p.slug,
+                                        nama: p.title || "Kegiatan Kalurahan Trimulyo",
+                                        tanggal: Number.isNaN(d.getTime())
+                                            ? new Date().toISOString()
+                                            : d.toISOString(),
+                                        waktu: `${hh}:${mm}`,
+                                        lokasi: "Kalurahan Trimulyo",
+                                        kategori: p.categories?.[0]?.name || "Kegiatan",
+                                    };
+                                }
+                            )
+                        );
+                    }
+                }
+            } catch {
+                // Keep fallback serverData if network fails
+            }
+        }
+        void fetchDynamicWidgets();
+        return () => {
+            mounted = false;
+        };
+    }, []);
+
+    const activePengumuman = livePengumuman.length > 0 ? livePengumuman : serverData.pengumuman;
+    const activeEvents = liveEvents.length > 0 ? liveEvents : serverData.events;
 
     // Calculate available years (2021 to current year)
     // Using fixed current year to avoid Next.js prerender issues
@@ -444,9 +544,13 @@ export function HomePageClient({ serverData }: { serverData: ServerData }) {
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-3">
-                                {serverData.pengumuman.slice(0, 5).map((item) => (
-                                    <Link href="#" key={item.id} className="flex items-start pb-0 last:pb-4">
-                                        <div className="border-l-4 border-primary pl-3 bg-white p-2 hover:scale-102 shadow-sm hover:shadow-md rounded-md">
+                                {activePengumuman.slice(0, 5).map((item) => (
+                                    <Link
+                                        href={item.slug ? `/berita/${item.slug}` : "/pengumuman"}
+                                        key={`${item.id}-${item.slug || item.judul}`}
+                                        className="flex items-start pb-0 last:pb-4"
+                                    >
+                                        <div className="w-full border-l-4 border-primary pl-3 bg-white p-2 hover:scale-102 shadow-sm hover:shadow-md rounded-md">
                                             <div className="flex items-center gap-2 mb-1">
                                                 <Badge
                                                     variant={
@@ -625,8 +729,11 @@ export function HomePageClient({ serverData }: { serverData: ServerData }) {
                             </CardHeader>
                             <CardContent>
                                 <div className="space-y-4">
-                                    {serverData.events.map((event) => (
-                                        <Link key={event.id} href="#">
+                                    {activeEvents.map((event) => (
+                                        <Link
+                                            key={`${event.id}-${event.slug || event.nama}`}
+                                            href={event.slug ? `/berita/${event.slug}` : "/kegiatan"}
+                                        >
                                             <div className="flex items-start space-x-3 pb-4 border-b last:border-0">
                                                 <EventDate event={event} />
                                                 <div className="flex-1">

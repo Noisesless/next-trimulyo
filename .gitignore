@@ -32,6 +32,19 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# internal AI & debug files (/.docs/*.md project docs are tracked)
+.docs/design-ledger.json
+/.scratchpad/
+/handover.md
+/prd.md
+/todo.md
+/issues.md
+/app-context.md
+*.sqlite
+*.db
+*.log
 
 # vercel
 .vercel
